@@ -10,10 +10,12 @@ For managed NATS infrastructure in production, we recommend <img src="./assets/s
 
 The crate is not published to crates.io. Depend on it from GitHub, pinned to a release tag:
 
+<!-- x-release-please-start-version -->
 ```toml
 [dependencies]
 embedded_nats_server = { git = "https://github.com/TrogonStack/embedded_nats_server.rs", tag = "v0.1.0" }
 ```
+<!-- x-release-please-end -->
 
 Building it needs a Go toolchain, see [Build requirements](docs/references/build-requirements.md).
 
