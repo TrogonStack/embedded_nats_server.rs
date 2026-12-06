@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Install the cross toolchain and qemu"
+set -euo pipefail
+
+sudo apt-get update
+read -ra extra <<< "${EXTRA_PACKAGES:-}"
+gcc_pkg="gcc${GCC_VERSION:+-$GCC_VERSION}-${GCC_TRIPLE}"
+sudo apt-get install -y --no-install-recommends \
+  "$gcc_pkg" "libc6-dev-${DEB_ARCH}-cross" qemu-user "${extra[@]}"
+"${GCC_TRIPLE}-gcc${GCC_VERSION:+-$GCC_VERSION}" --version
+"qemu-${QEMU_ARCH}" --version

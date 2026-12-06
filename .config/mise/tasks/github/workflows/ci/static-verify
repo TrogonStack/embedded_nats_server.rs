@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+#MISE description="Verify the example binary is statically linked"
+set -euo pipefail
+
+cargo build --release --example basic --target "$TARGET"
+bin="${CARGO_TARGET_DIR:-target}/$TARGET/release/examples/basic"
+file "$bin"
+dynamic="$(readelf -d "$bin" 2>/dev/null || true)"
+if grep -q NEEDED <<< "$dynamic"; then
+  echo "binary has NEEDED entries"
+  echo "$dynamic"
+  exit 1
+fi
+headers="$(readelf -lW "$bin")"
+if grep -q INTERP <<< "$headers"; then
+  echo "binary has an interpreter"
+  exit 1
+fi
+echo "no NEEDED entries, no interpreter"

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+#MISE description="Configure RUSTFLAGS and the musl toolchain for static builds"
+set -euo pipefail
+
+t="${TARGET//-/_}"
+if [ "$CRT_STATIC" = "true" ]; then
+  echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+else
+  echo "RUSTFLAGS=-C target-feature=-crt-static" >> "$GITHUB_ENV"
+fi
+case "$TARGET" in
+  *-musl)
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends musl-tools binutils
+    # Link with musl-gcc too: the host cc would pick glibc's static libm.
+    echo "CC_${t}=musl-gcc" >> "$GITHUB_ENV"
+    echo "CARGO_TARGET_${t^^}_LINKER=musl-gcc" >> "$GITHUB_ENV"
+    ;;
+esac

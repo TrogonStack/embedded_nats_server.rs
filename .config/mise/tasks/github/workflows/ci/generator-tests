@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Run generator tests and the config drift check"
+set -euo pipefail
+
+cd "$MISE_PROJECT_ROOT/go"
+go test ./cmd/... ./defaults/...

@@ -1,0 +1,47 @@
+[package]
+name = "embedded_nats_server"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Run nats-server inside your Rust process, linked in as a static library"
+license = "Apache-2.0"
+repository = "https://github.com/TrogonStack/embedded_nats_server.rs"
+publish = false
+keywords = ["nats", "jetstream", "embedded", "messaging"]
+categories = ["network-programming"]
+build = "build.rs"
+links = "natsserver"
+include = [
+    "src/**",
+    "build.rs",
+    "csrc/musl_init.c",
+    "go/main.go",
+    "go/go.mod",
+    "go/go.sum",
+    "go/vendor/**",
+    "README.md",
+    "LICENSE",
+]
+
+[features]
+tokio = ["dep:tokio"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tokio = { version = "1", features = ["rt"], optional = true }
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+async-nats = "0.53"
+bytes = "1"
+futures = "0.3"
+tracing-subscriber = "0.3"
+
+[package.metadata.docs.rs]
+all-features = true

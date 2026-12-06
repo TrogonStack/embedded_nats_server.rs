@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests for a Windows GNU target"
+set -euo pipefail
+
+cargo test --all-features --target "$TARGET" --config "target.$TARGET.linker=\"$CC\""

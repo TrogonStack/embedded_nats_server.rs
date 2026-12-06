@@ -1,0 +1,330 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: rustfmt
+        run: mise run github:workflows:ci:rustfmt
+      - name: clippy
+        run: mise run github:workflows:ci:clippy
+      - name: generator tests and config drift check
+        run: mise run github:workflows:ci:generator-tests
+      - name: docs
+        run: mise run github:workflows:ci:docs
+      - name: package contents
+        run: mise run github:workflows:ci:package-contents
+
+  cargo-deny:
+    name: Dependency policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  govulncheck:
+    name: Go vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: govulncheck
+        run: mise run github:workflows:ci:govulncheck
+
+  # Native builds: the runner's own C compiler is the cgo compiler.
+  native:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: test
+        run: mise run github:workflows:ci:native-test ${{ matrix.target }}
+
+  # Windows needs a GNU C toolchain for Go's c-archive mode, so only
+  # *-windows-gnu and *-windows-gnullvm targets are used.
+  windows:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-gnu
+            msystem: MINGW64
+            packages: mingw-w64-x86_64-gcc
+            cc: gcc
+            experimental: false
+          - runner: windows-latest
+            target: i686-pc-windows-gnu
+            msystem: MINGW32
+            packages: mingw-w64-i686-gcc
+            cc: gcc
+            experimental: true
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-gnullvm
+            msystem: CLANGARM64
+            packages: mingw-w64-clang-aarch64-clang
+            cc: clang
+            experimental: true
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      TARGET: ${{ matrix.target }}
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          path-type: inherit
+          update: false
+          install: ${{ matrix.packages }}
+      - name: toolchain versions
+        run: mise run github:workflows:ci:windows-versions
+      - name: test
+        run: mise run github:workflows:ci:windows-test
+
+  # Linux musl and fully static builds, on x86_64 and aarch64 runners.
+  static:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x86_64 musl
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            crt_static: false
+          - name: x86_64 musl static
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            crt_static: true
+          - name: x86_64 gnu static
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            crt_static: true
+          - name: aarch64 musl
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            crt_static: false
+          - name: aarch64 musl static
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            crt_static: true
+          - name: aarch64 gnu static
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            crt_static: true
+    env:
+      TARGET: ${{ matrix.target }}
+      CRT_STATIC: ${{ matrix.crt_static }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - name: configure
+        run: mise run github:workflows:ci:static-configure
+      - name: test
+        run: mise run github:workflows:ci:static-test
+      - name: verify the binary is static
+        if: matrix.crt_static
+        run: mise run github:workflows:ci:static-verify
+      - name: run in an empty scratch container
+        if: matrix.crt_static
+        run: mise run github:workflows:ci:static-scratch-container
+  # Linux architectures without a hosted runner: cross gcc for cgo, linking,
+  # and qemu-user to run the test binaries.
+  emulated:
+    name: ${{ matrix.target }} (qemu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: i686-unknown-linux-gnu
+            gcc: i686-linux-gnu
+            qemu: i386
+            deb: i386
+            experimental: false
+          - target: armv7-unknown-linux-gnueabihf
+            gcc: arm-linux-gnueabihf
+            qemu: arm
+            deb: armhf
+            experimental: false
+          - target: arm-unknown-linux-gnueabihf
+            gcc: arm-linux-gnueabihf
+            qemu: arm
+            deb: armhf
+            experimental: true
+          - target: powerpc64le-unknown-linux-gnu
+            gcc: powerpc64le-linux-gnu
+            qemu: ppc64le
+            deb: ppc64el
+            experimental: false
+          - target: s390x-unknown-linux-gnu
+            gcc: s390x-linux-gnu
+            qemu: s390x
+            deb: s390x
+            experimental: false
+          - target: riscv64gc-unknown-linux-gnu
+            gcc: riscv64-linux-gnu
+            qemu: riscv64
+            deb: riscv64
+            experimental: false
+          - target: loongarch64-unknown-linux-gnu
+            gcc: loongarch64-linux-gnu
+            qemu: loongarch64
+            deb: loong64
+            # Ubuntu 24.04 ships only the versioned cross gcc for loongarch64.
+            gcc_version: "14"
+            # rustc passes --no-rosegment, which binutils 2.42 ld does not know.
+            extra_packages: lld
+            rustflags: -C link-arg=-fuse-ld=lld
+            experimental: true
+    env:
+      TARGET: ${{ matrix.target }}
+      GCC_TRIPLE: ${{ matrix.gcc }}
+      QEMU_ARCH: ${{ matrix.qemu }}
+      DEB_ARCH: ${{ matrix.deb }}
+      GCC_VERSION: ${{ matrix.gcc_version }}
+      EXTRA_PACKAGES: ${{ matrix.extra_packages }}
+      EXTRA_RUSTFLAGS: ${{ matrix.rustflags }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: install cross toolchain and qemu
+        run: mise run github:workflows:ci:emulated-install
+      - name: configure cross environment
+        run: mise run github:workflows:ci:emulated-configure
+      - name: test
+        run: mise run github:workflows:ci:emulated-test
+
+  freebsd:
+    name: x86_64-unknown-freebsd
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: test in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15.0"
+          usesh: true
+          prepare: pkg install -y bash go rust
+          run: bash .config/mise/tasks/github/workflows/ci/freebsd-test

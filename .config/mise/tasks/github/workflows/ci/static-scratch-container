@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Run the example in an empty scratch container"
+set -euo pipefail
+
+ctx="$(mktemp -d)"
+cp "${CARGO_TARGET_DIR:-target}/$TARGET/release/examples/basic" "$ctx/basic"
+printf 'FROM scratch\nCOPY basic /basic\nENTRYPOINT ["/basic"]\n' > "$ctx/Dockerfile"
+docker build -t embedded_nats_server-scratch "$ctx"
+# stdin at EOF makes the example stop right after it starts the server.
+docker run --rm -i embedded_nats_server-scratch < /dev/null | tee "$ctx/out.txt"
+grep -q "listening at" "$ctx/out.txt"

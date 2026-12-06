@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Build the docs with warnings denied"
+set -euo pipefail
+
+export DOCS_RS="1"
+export RUSTDOCFLAGS="-D warnings"
+cargo doc --no-deps --all-features
