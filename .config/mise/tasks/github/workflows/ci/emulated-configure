@@ -4,7 +4,7 @@ set -euo pipefail
 
 t="${TARGET//-/_}"
 up="${t^^}"
-cc="${GCC_TRIPLE}-gcc${GCC_VERSION:+-$GCC_VERSION}"
+cc="${GCC_TRIPLE}-gcc"
 {
   echo "CC_${t}=${cc}"
   echo "RUSTFLAGS=${EXTRA_RUSTFLAGS}"

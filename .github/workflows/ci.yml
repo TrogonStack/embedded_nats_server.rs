@@ -240,7 +240,8 @@ jobs:
   # and qemu-user to run the test binaries.
   emulated:
     name: ${{ matrix.target }} (qemu)
-    runs-on: ubuntu-24.04
+    # Ubuntu 24.04's qemu 8.2 crashes internally under the Go runtime.
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     continue-on-error: ${{ matrix.experimental }}
     strategy:
@@ -281,9 +282,7 @@ jobs:
             gcc: loongarch64-linux-gnu
             qemu: loongarch64
             deb: loong64
-            # Ubuntu 24.04 ships only the versioned cross gcc for loongarch64.
-            gcc_version: "14"
-            # rustc passes --no-rosegment, which binutils 2.42 ld does not know.
+            # rustc passes --no-rosegment, which GNU ld does not know.
             extra_packages: lld
             rustflags: -C link-arg=-fuse-ld=lld
             experimental: true
@@ -292,7 +291,6 @@ jobs:
       GCC_TRIPLE: ${{ matrix.gcc }}
       QEMU_ARCH: ${{ matrix.qemu }}
       DEB_ARCH: ${{ matrix.deb }}
-      GCC_VERSION: ${{ matrix.gcc_version }}
       EXTRA_PACKAGES: ${{ matrix.extra_packages }}
       EXTRA_RUSTFLAGS: ${{ matrix.rustflags }}
     steps:
