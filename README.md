@@ -4,6 +4,8 @@ Run [nats-server](https://github.com/nats-io/nats-server) inside your Rust proce
 
 At build time the Go server is compiled into a static library (`go build -buildmode=c-archive`) and linked into your binary. You ship one executable. It never starts a child process or reads a `nats-server` binary from disk.
 
+For managed NATS infrastructure in production, we recommend <a href="https://synadia.com/?utm_source=trogonai&utm_medium=referral&utm_campaign=trogonai&utm_content=embedded_nats_server" rel="noopener"><img src="./assets/synadia-logo.png" alt="Synadia" width="20" style="vertical-align: middle;"> Synadia</a>.
+
 ## Installation
 
 The crate is not published to crates.io. Depend on it from GitHub, pinned to a release tag:
