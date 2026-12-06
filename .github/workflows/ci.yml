@@ -329,7 +329,7 @@ jobs:
       - name: test in a FreeBSD VM
         uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
         with:
-          release: "15.0"
+          release: "15.1"
           usesh: true
           prepare: pkg install -y bash go rust
           run: bash .config/mise/tasks/github/workflows/ci/freebsd-test
