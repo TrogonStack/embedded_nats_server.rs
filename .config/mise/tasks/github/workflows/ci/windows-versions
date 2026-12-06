@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Print the Windows toolchain versions"
+set -euo pipefail
+
+go version
+"$CC" --version
+rustc -vV

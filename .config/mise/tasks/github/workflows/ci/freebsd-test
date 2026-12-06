@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests inside the FreeBSD VM"
+set -eux
+
+go version
+rustc -vV
+export CARGO_INCREMENTAL=0
+cargo test --all-features

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests for an emulated target"
+set -euo pipefail
+
+cargo test --all-features --target "$TARGET"

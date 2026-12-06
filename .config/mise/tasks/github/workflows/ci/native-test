@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests for a native target"
+#USAGE arg "<target>" help="Rust target triple"
+set -euo pipefail
+
+cargo test --all-features --target "${usage_target?}"

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests for a Linux static or musl target"
+set -euo pipefail
+
+# Always pass --target so build scripts and proc-macros build for the
+# host without the target's RUSTFLAGS.
+cargo test --all-features --target "$TARGET"
