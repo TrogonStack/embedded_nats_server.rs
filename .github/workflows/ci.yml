@@ -186,6 +186,7 @@ jobs:
             runner: ubuntu-latest
             target: x86_64-unknown-linux-musl
             crt_static: false
+            alpine: true
           - name: x86_64 musl static
             runner: ubuntu-latest
             target: x86_64-unknown-linux-musl
@@ -198,6 +199,7 @@ jobs:
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             crt_static: false
+            alpine: true
           - name: aarch64 musl static
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
@@ -216,20 +218,29 @@ jobs:
           install: false
           cache: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: ${{ !matrix.alpine }}
         with:
           go-version: "1.26.x"
           cache: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: ${{ !matrix.alpine }}
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !matrix.alpine }}
         with:
           key: ${{ matrix.name }}
       - name: configure
+        if: ${{ !matrix.alpine }}
         run: mise run github:workflows:ci:static-configure
       - name: test
+        if: ${{ !matrix.alpine }}
         run: mise run github:workflows:ci:static-test
+      # Ubuntu has no musl build of libgcc_s, so dynamic musl links only on a musl distribution.
+      - name: test on Alpine
+        if: ${{ matrix.alpine }}
+        run: mise run github:workflows:ci:musl-dynamic-test
       - name: verify the binary is static
         if: matrix.crt_static
         run: mise run github:workflows:ci:static-verify

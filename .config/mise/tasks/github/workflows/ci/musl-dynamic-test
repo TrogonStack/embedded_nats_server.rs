@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests against dynamically linked musl in an Alpine container"
+set -euo pipefail
+
+image="golang:1.26.11-alpine3.24@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab"
+# Build as the runner's user so the checkout stays writable for later steps.
+docker run --rm -v "$PWD:/src" -w /src \
+  -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+  "$image" sh -euc '
+    apk add --no-cache cargo rust binutils musl-dev
+    addgroup -g "$HOST_GID" ci 2>/dev/null || true
+    adduser -D -u "$HOST_UID" -G "$(getent group "$HOST_GID" | cut -d: -f1)" ci
+    su ci -c "PATH=/usr/local/go/bin:\$PATH cargo test --all-features"
+  '
