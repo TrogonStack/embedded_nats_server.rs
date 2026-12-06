@@ -8,6 +8,8 @@ cc="${GCC_TRIPLE}-gcc${GCC_VERSION:+-$GCC_VERSION}"
 {
   echo "CC_${t}=${cc}"
   echo "RUSTFLAGS=${EXTRA_RUSTFLAGS}"
+  # rustdoc ignores RUSTFLAGS, and doctests link with the same toolchain.
+  echo "RUSTDOCFLAGS=${EXTRA_RUSTFLAGS}"
   echo "CARGO_TARGET_${up}_LINKER=${cc}"
   echo "CARGO_TARGET_${up}_RUNNER=qemu-${QEMU_ARCH} -L /usr/${GCC_TRIPLE}"
 } >> "$GITHUB_ENV"
