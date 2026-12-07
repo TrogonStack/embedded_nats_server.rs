@@ -5,12 +5,21 @@
 By the end you will have a nats-server running inside your Rust process and a client URL to connect to.
 
 1. Install a Go toolchain (Go 1.26 or newer) and make sure it is on `PATH`.
-1. Add the crate to your `Cargo.toml`. It is not published to crates.io, so depend on it from GitHub, pinned to a release tag:
+1. Register the TrogonStack registry in `.cargo/config.toml`:
 
    ```toml
-   [dependencies]
-   embedded_nats_server = { git = "https://github.com/TrogonStack/embedded_nats_server.rs", tag = "v0.1.0" }
+   [registries.trogonstack]
+   index = "sparse+https://trogonstack.github.io/cargo-registry/"
    ```
+
+1. Add the crate to your `Cargo.toml`:
+
+   <!-- x-release-please-start-version -->
+   ```toml
+   [dependencies]
+   embedded_nats_server = { version = "0.1.0", registry = "trogonstack" }
+   ```
+   <!-- x-release-please-end -->
 
 1. Start a server with JetStream enabled:
 
