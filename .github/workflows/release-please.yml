@@ -15,6 +15,9 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     environment: github-app-releaser
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,3 +50,70 @@ jobs:
         uses: TrogonStack/github-actions/actions/release-please@62073c3e95d3e11ab8334b543622137e3075b8b6 # release-please@v0.3.0
         with:
           token: ${{ steps.releaser.outputs.token }}
+
+  # Publishing runs here, on main, because the releaser environment and its key only trust main;
+  # a workflow triggered by the release itself runs on the tag and could never read the key.
+  publish-crate:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: github-app-releaser
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      # Verifies the archive builds on its own before anyone can depend on it.
+      - name: Package
+        run: cargo package
+
+      - name: Attach the crate to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" target/package/*.crate --clobber
+
+      - name: Google Cloud auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ secrets.RELEASER_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.RELEASER_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - name: Releaser key
+        id: releaser_key
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |-
+            private_key:${{ secrets.RELEASER_PRIVATE_KEY_SECRET }}
+
+      - name: Registry token
+        id: registry
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASER_APP_CLIENT_ID }}
+          private-key: ${{ steps.releaser_key.outputs.private_key }}
+          owner: TrogonStack
+          repositories: cargo-registry
+          permission-actions: write
+
+      # The registry downloads the crate from the release and runs its own checks.
+      - name: Publish to the registry
+        env:
+          GH_TOKEN: ${{ steps.registry.outputs.token }}
+        run: >-
+          gh workflow run publish.yml
+          -R TrogonStack/cargo-registry
+          -f repository="$GITHUB_REPOSITORY"
+          -f tag="$TAG"

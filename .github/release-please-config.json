@@ -24,6 +24,10 @@
         {
           "type": "generic",
           "path": "README.md"
+        },
+        {
+          "type": "generic",
+          "path": "docs/tutorials/README.md"
         }
       ],
       "initial-version": "0.1.0"

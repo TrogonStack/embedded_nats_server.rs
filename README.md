@@ -8,12 +8,19 @@ For managed NATS infrastructure in production, we recommend <img src="./assets/s
 
 ## Installation
 
-The crate is not published to crates.io. Depend on it from GitHub, pinned to a release tag:
+The crate is published to the [TrogonStack registry](https://github.com/TrogonStack/cargo-registry), not crates.io. Register it once in `.cargo/config.toml`:
+
+```toml
+[registries.trogonstack]
+index = "sparse+https://trogonstack.github.io/cargo-registry/"
+```
+
+Then add the dependency:
 
 <!-- x-release-please-start-version -->
 ```toml
 [dependencies]
-embedded_nats_server = { git = "https://github.com/TrogonStack/embedded_nats_server.rs", tag = "v0.1.0" }
+embedded_nats_server = { version = "0.1.0", registry = "trogonstack" }
 ```
 <!-- x-release-please-end -->
 
