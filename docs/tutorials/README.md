@@ -17,7 +17,7 @@ By the end you will have a nats-server running inside your Rust process and a cl
    <!-- x-release-please-start-version -->
    ```toml
    [dependencies]
-   embedded_nats_server = { version = "0.1.0", registry = "trogonstack" }
+   embedded_nats_server = { version = "0.1.1", registry = "trogonstack" }
    ```
    <!-- x-release-please-end -->
 

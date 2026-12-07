@@ -20,7 +20,7 @@ Then add the dependency:
 <!-- x-release-please-start-version -->
 ```toml
 [dependencies]
-embedded_nats_server = { version = "0.1.0", registry = "trogonstack" }
+embedded_nats_server = { version = "0.1.1", registry = "trogonstack" }
 ```
 <!-- x-release-please-end -->
 

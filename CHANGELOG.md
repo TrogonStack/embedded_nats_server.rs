@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/TrogonStack/embedded_nats_server.rs/compare/embedded_nats_server@v0.1.0...embedded_nats_server@v0.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* Tag releases with the crate name and version ([#16](https://github.com/TrogonStack/embedded_nats_server.rs/issues/16)) ([825a3e5](https://github.com/TrogonStack/embedded_nats_server.rs/commit/825a3e55c01701cf0eee8c64c45ace8e7e5ef60f))
+
 ## 0.1.0 (2026-12-07)
 
 
