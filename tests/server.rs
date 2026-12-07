@@ -109,10 +109,17 @@ fn port_in_use_fails_fast_without_exiting() {
 
 #[test]
 fn shutdown_closes_port() {
-    let server = local().start().unwrap();
+    // A parallel test can take the freed port, so tell servers apart by name.
+    let name = "shutdown-closes-port";
+    let server = local().server_name(name).start().unwrap();
     let addr = server.client_url().trim_start_matches("nats://").to_string();
     server.shutdown();
-    assert!(TcpStream::connect(addr).is_err());
+    if let Ok(stream) = TcpStream::connect(&addr) {
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut info = String::new();
+        let _ = BufReader::new(stream).read_line(&mut info);
+        assert!(!info.contains(&format!(r#""server_name":"{name}""#)), "{info}");
+    }
 }
 
 #[test]
