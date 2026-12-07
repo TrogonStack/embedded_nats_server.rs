@@ -69,6 +69,16 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
+
+      # Provenance records this run's commit, so it must be the tagged one, or the registry rejects the crate.
+      # It differs only when a later push released a pending release PR; ship the next patch release instead.
+      - name: Require the run to be on the tagged commit
+        run: |
+          tagged=$(git rev-parse HEAD)
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::$TAG points to $tagged but this run is for $GITHUB_SHA; provenance would not match the tag"
+            exit 1
+          fi
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26.x"
